@@ -201,16 +201,59 @@ class Database:
     def deletar_ingressos(self, ingresso_id):
         self.conn.execute("DELETE FROM ingressos WHERE id = ?", (ingresso_id,))
         self.conn.commit()
-
 class Dashboard(ctk.CTk):
+    
+
+    AZUL = "#0B63E5"
+    AZUL_ESCURO = "#0850BD"
+    CINZA = "#F5F5F5"
+    TEXT0 = "#111111"
+    TEXTO_SUAVE = "#777777"
+
     def __init__(self):
         super().__init__()
-        self.title("Sistema de Cadastro de Eventos")
+        self.title("EventsSpace")
         self.geometry("900x600")
+        self.minsize(850, 560)
+        self.configure(fg_color="white")
 
         self.db = Database()
-        self.selected_events_id = None
-        self.selected_participantes_id = None
-        self.selected_ingressos_id = None
 
-        self.
+        self.grid_columnconfigure(0, weight=1)
+        self.grid_rowconfigure(1, weight=1)
+
+        self.criar_topo()
+        self.area = ctk.CTkFrame(self, fg_color="white")
+        self.area.grid(row=1, column=0, sticky="nsew", padx=40, pady=(10, 20))
+        self.mostrar_inicio()
+
+        self.protocol("WM_DELETE_WINDOW", self.ao_fechar)
+
+    def criar_botao(self, master, texto, comando, largura=120):
+        return ctk.CTkButton(
+            master, text=texto, command=comando, width=largura, corner_radius=20,fg_color=self.AZUL, hover_color=self.AZUL_ESCURO
+        )
+    
+    def criar_topo(self):
+        topo = ctk.CTkFrame(self, fg_color=self.CINZA, corner_radius=25, height=56)
+        topo.grid(row=0, column=0, sticky="ew", padx=40, pady=(20, 10))
+
+        ctk.CTkButton(
+            topo, text="📅  EVENTSSPACE", command=self.mostrar_inicio,
+            fg_color="transparent", hover_color="#EAEAEA", text_color=self.TEXTO,
+            font=("Poppins", 14, "bold")
+        ).pack(side="left", padx=15, pady=12)
+
+        for nome in ("Ingressos", "Participantes", "Eventos"):
+            self.criar_botao(
+                topo, nome, lambda n=nome: self.mostrar_tela(n)
+            ).pack(side="right", padx=12, pady=12)
+
+    def limpar_area(self):
+        for widget in self.area.winfo_children():
+            widget.destroy()
+
+    def contar(self, sql):
+        return self.db.conn.execute(sql).fetchone()[0]
+
+    
