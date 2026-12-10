@@ -207,7 +207,7 @@ class Dashboard(ctk.CTk):
     AZUL = "#0B63E5"
     AZUL_ESCURO = "#0850BD"
     CINZA = "#F5F5F5"
-    TEXT0 = "#111111"
+    TEXTO = "#111111"
     TEXTO_SUAVE = "#777777"
 
     def __init__(self):
@@ -256,4 +256,71 @@ class Dashboard(ctk.CTk):
     def contar(self, sql):
         return self.db.conn.execute(sql).fetchone()[0]
 
-    
+    def mostrar_inicio(self):
+        self.limpar_area()
+
+        ctk.CTkLabel(
+            self.area, text="Dashboard EventsSpace",
+            font=("Poppins", 30, "bold"), text_color=self.TEXTO
+        ).pack(anchor="w")
+        ctk.CTkLabel(
+            self.area, text="Gerenciamento de eventos", text_color=self.TEXTO_SUAVE  
+        ).pack(anchor="w", pady=(0, 15))
+
+        cards = ctk.CTkFrame(self.area, fg_color="white")
+        cards.pack(fill="x")
+
+        dados = [
+            ("Eventos Cadastrados", "SELECT COUNT(*) FROM eventos"),
+            ("Participantes", "SELECT COUNT(*) FROM participantes"),
+            ("Ingressos Vendidos", "SELECT COUNT(*) FROM ingressos WHERE status = 'Vendido'"),
+            ("Ingressos Disponíveis", "SELECT COUNT(*) FROM ingressos WHERE status = 'Disponível'")
+        ]
+
+        for coluna, (titulo, sql) in enumerate(dados):
+            destaque = coluna == 0
+            cards.grid_columnconfigure(coluna, weight=1, uniform="card")
+            card = ctk.CTkFrame(
+                cards, corner_radius=10, fg_color=self.AZUL if destaque else self.CINZA
+            )
+            card.grid(row=0, column=coluna, sticky="nsew", padx=(0 if coluna == 0 else 10, 0))
+            ctk.CTkLabel(
+                card, text=titulo,
+                text_color="white" if destaque else self.TEXTO_SUAVE
+            ).pack(anchor="w", padx=15, pady=(12, 0))
+            ctk.CTkLabel(
+                card, text=f"{self.contar(sql):,}", font=("Poppins", 24, "bold"),
+                text_color="white" if destaque else self.AZUL
+            ).pack(anchor="w", padx=15, pady=(0, 12))
+
+        proximos = ctk.CTkFrame(self.area, fg_color=self.CINZA, corner_radius=10, width=480)
+        proximos.pack(anchor="w", pady=20, ipadx=10, ipady=10)
+
+        ctk.CTkLabel(
+            proximos, text="Próximos Eventos:", text_color=self.TEXTO_SUAVE, width=440, anchor="w"
+        ).pack(anchor="w", padx=15, pady=(10, 5))
+
+        eventos = self.db.conn.execute(
+            "SELECT nome FROM eventos WHERE data >= date('now', 'localtime') ORDER BY data, horario LIMIT 4"
+        ).fetchall()
+
+        for (nome,) in eventos or [("Nenhum evento agendado",)]:
+            ctk.CTkLabel(
+                proximos, text=nome, font=("Poppins", 13, "bold"), text_color=self.TEXTO
+            ).pack(anchor="w", padx=15)
+
+        self.criar_botao(self.area, "Sair", self.ao_fechar, 80).pack(side="bottom", anchor="e")
+
+    def mostrar_tela(self, nome):
+        self.limpar_area()
+        ctk.CTkLabel(
+            self.area, text=nome, font=("poppins", 30, "bold"), text_color=self.TEXTO
+        ).pack(anchor="w")
+
+    def ao_fechar(self):
+        self.db.conn.close()
+        self.destroy()
+
+if __name__ == "__main__":
+    app = Dashboard()
+    app.mainloop()
