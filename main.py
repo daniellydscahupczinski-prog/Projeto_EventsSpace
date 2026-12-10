@@ -1,0 +1,216 @@
+import sqlite3
+import customtkinter as ctk
+from tkinter import ttk, messagebox
+
+ctk.set_appearance_mode("light")
+ctk.set_default_color_theme("blue")
+
+db_name = "dashboard_crud.db"
+
+class Database:
+    def __init__(self, db_name = db_name):
+        self.conn = sqlite3.connect(db_name)
+        self.conn.execute("PRAGMA foreign_keys = ON")
+        self.create_tables()
+        self.seed_data()
+
+    def create_tables(self):
+        cursor = self.conn.cursor()
+        cursor.execute("""
+                        CREATE TABLE IF NOT EXISTS eventos(
+                       id INTEGER PRIMARY KEY AUTOINCREMENT,
+                       nome TEXT NOT NULL UNIQUE,
+                       descricao TEXT,
+                       data TEXT NOT NULL,
+                       horario TEXT NOT NULL,
+                       local TEXT NOT NULL,
+                       capacidade INTEGER NOT NULL
+                        )
+                       """)
+        cursor.execute("""
+                        CREATE TABLE IF NOT EXISTS participantes(
+                       id INTEGER PRIMARY KEY AUTOINCREMENT,
+                       nome TEXT NOT NULL,
+                       email TEXT NOT NULL,
+                       telefone TEXT NOT NULL
+                        )
+                       """)
+        cursor.execute("""
+                        CREATE TABLE IF NOT EXISTS ingressos(
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        id_evento INTEGER NOT NULL,
+                        id_participante INTEGER,
+                        tipo TEXT NOT NULL,
+                        valor REAL NOT NULL,
+                        status TEXT NOT NULL DEFAULT 'Disponível',
+
+                        FOREIGN KEY (id_evento) REFERENCES eventos(id),
+                        FOREIGN KEY (id_participante) REFERENCES participantes(id)
+                        )
+                       """)
+        self.conn.commit()
+
+    def seed_data(self):
+        eventos = [
+            ("Neon Festival", "Festival de musica com DJs e atracoes ao vivo.", "2027-03-15", "19:00", "Novo Hamburgo", 500),
+            ("Dev Summit 2027", "Evento de tecnologia e desenvolvimento de software.", "2027-04-20", "09:00", "Sao Leopoldo", 300),
+            ("Feira Criativa", "Feira de arte, artesanato e empreendedorismo.", "2027-05-10", "14:00", "Novo Hamburgo", 200),
+            ("Urban Vibes", "Evento cultural com musica, danca e arte urbana.", "2027-06-05", "18:30", "Porto Alegre", 800)
+        ]
+
+        participantes = [
+            ("Ana Souza", "ana@email.com", "(51) 99911-1001"),
+            ("Bruno Lima", "bruno@email.com", "(51) 99911-1002"),
+            ("Carla Mendes", "carla@email.com", "(51) 99911-1003"),
+            ("Daniel Rocha", "daniel@email.com", "(51) 99911-1004"),
+            ("Eduarda Alves", "eduarda@email.com", "(51) 99911-1005"),
+            ("Felipe Costa", "felipe@email.com", "(51) 99911-1006"),
+            ("Gabriela Martins", "gabriela@email.com", "(51) 99911-1007"),
+            ("Henrique Silva", "henrique@email.com", "(51) 99911-1008"),
+            ("Isabela Freitas", "isabela@email.com", "(51) 99911-1009"),
+            ("Joao Pereira", "joao@email.com", "(51) 99911-1010")
+        ]
+
+        ingressos = [
+            (1, "VIP", 150.00, "Vendido"),
+            (1, "Pista", 80.00, "Vendido"),
+            (2, "VIP", 200.00, "Vendido"),
+            (2, "Pista", 100.00, "Vendido"),
+            (3, "Camarote", 250.00, "Vendido"),
+            (3, "Pista", 120.00, "Vendido"),
+            (4, "VIP", 180.00, "Vendido"),
+            (4, "Pista", 90.00, "Vendido"),
+            (1, "Pista", 80.00, "Disponível"),
+            (2, "VIP", 200.00, "Disponível")
+        ]
+
+        cursor = self.conn.cursor()
+
+        cursor.execute("SELECT COUNT(*) FROM eventos")
+        if cursor.fetchone()[0] == 0:
+            cursor.executemany(
+                "INSERT INTO eventos (nome, descricao, data, horario, local, capacidade) VALUES (?, ?, ?, ?, ?, ?)",
+                eventos
+            )
+
+        cursor.execute("SELECT COUNT(*) FROM participantes")
+        if cursor.fetchone()[0] == 0:
+            cursor.executemany(
+                "INSERT INTO participantes (nome, email, telefone) VALUES (?, ?, ?)",
+                participantes
+            )
+
+        cursor.execute("SELECT COUNT(*) FROM ingressos")
+        if cursor.fetchone()[0] == 0:
+            cursor.executemany(
+                "INSERT INTO ingressos (id_evento, tipo, valor, status) VALUES (?, ?, ?, ?)",
+                ingressos
+            )
+
+        self.conn.commit()
+
+    # CRUD de eventos
+    def listar_eventos(self):
+        return self.conn.execute(
+            "SELECT id, nome, descricao, data, horario, local, capacidade FROM eventos ORDER BY id"
+        ).fetchall()
+
+    def buscar_eventos(self, user_id):
+        return self.conn.execute(
+            "SELECT id, nome, descricao, data, horario, local, capacidade FROM eventos WHERE id = ?",
+            (user_id,)
+        ).fetchone()
+
+    def inserir_eventos(self, nome, descricao, data, horario, local, capacidade):
+        self.conn.execute(
+            "INSERT INTO eventos (nome, descricao, data, horario, local, capacidade) VALUES (?, ?, ?, ?, ?, ?)",
+            (nome, descricao, data, horario, local, capacidade)
+        )
+        self.conn.commit()
+
+    def atualizar_eventos(self, user_id, nome, descricao, data, horario, local, capacidade):
+        self.conn.execute(
+            "UPDATE eventos SET nome = ?, descricao = ?, data = ?, horario = ?, local = ?, capacidade = ? WHERE id = ?",
+            (nome, descricao, data, horario, local, capacidade, user_id)
+        )
+        self.conn.commit()
+
+    def deletar_eventos(self, user_id):
+        self.conn.execute("DELETE FROM eventos WHERE id = ?", (user_id,))
+        self.conn.commit()
+
+    # CRUD de Participantes
+    def listar_participantes(self):
+        return self.conn.execute(
+            "SELECT id, nome, email, telefone FROM participantes ORDER BY id"
+        ).fetchall()
+
+    def buscar_participantes(self, participantes_id):
+        return self.conn.execute(
+            "SELECT id, nome, email, telefone FROM participantes WHERE id = ?",
+            (participantes_id,)
+        ).fetchone()
+
+    def inserir_participantes(self, nome, email, telefone):
+        self.conn.execute(
+            "INSERT INTO participantes (nome, email, telefone) VALUES (?, ?, ?)",
+            (nome, email, telefone)
+        )
+        self.conn.commit()
+
+    def atualizar_participantes(self, participantes_id, nome, email, telefone):
+        self.conn.execute(
+            """UPDATE participantes
+                SET nome = ?, email = ?, telefone = ?
+                WHERE id = ?
+            """,
+            (nome, email, telefone, participantes_id)
+        )
+        self.conn.commit()
+
+    def delete_participantes(self, participantes_id):
+        self.conn.execute("DELETE FROM participantes WHERE id = ?", (participantes_id,))
+        self.conn.commit()
+
+# CRUD De Ingressos
+    def listar_ingressos(self):
+        return self.conn.execute(
+            "SELECT id, id_evento, id_participante, tipo, valor, status FROM ingressos ORDER BY id"
+        ).fetchall()
+
+    def buscar_ingressos(self, ingresso_id):
+        return self.conn.execute(
+            "SELECT id, id_evento, id_participante, tipo, valor, status FROM ingressos WHERE id = ?",
+            (ingresso_id,)
+        ).fetchone()
+
+    def inserir_ingressos(self, id_evento, id_participante, tipo, valor, status="Disponível"):
+        self.conn.execute(
+            "INSERT INTO ingressos (id_evento, id_participante, tipo, valor, status) VALUES (?, ?, ?, ?, ?)",
+            (id_evento, id_participante, tipo, valor, status)
+        )
+        self.conn.commit()
+
+    def atualizar_ingressos(self, ingresso_id, id_evento, id_participante, tipo, valor, status):
+        self.conn.execute(
+            "UPDATE ingressos SET id_evento = ?, id_participante = ?, tipo = ?, valor = ?, status = ? WHERE id = ?",
+            (id_evento, id_participante, tipo, valor, status, ingresso_id)
+        )
+        self.conn.commit()
+
+    def deletar_ingressos(self, ingresso_id):
+        self.conn.execute("DELETE FROM ingressos WHERE id = ?", (ingresso_id,))
+        self.conn.commit()
+
+class Dashboard(ctk.CTk):
+    def __init__(self):
+        super().__init__()
+        self.title("Sistema de Cadastro de Eventos")
+        self.geometry("900x600")
+
+        self.db = Database()
+        self.selected_events_id = None
+        self.selected_participantes_id = None
+        self.selected_ingressos_id = None
+
+        self.
